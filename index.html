@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartAttend — Engineering Campus Attendance Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+:root{
+  --ink:#16233F;
+  --ink-2:#1F3057;
+  --ink-3:#243a68;
+  --parchment:#F3EEE3;
+  --paper-2:#EAE3D3;
+  --brass:#C6A15B;
+  --brass-2:#E4C77E;
+  --slate:#4A5568;
+  --forest:#3F6C51;
+  --rust:#A8452F;
+  --white:#FFFFFF;
+  --entc:#2E6B8C;
+  --cse:#3F6C51;
+  --ce:#8B5E34;
+  --aids:#6B4F97;
+  --mech:#B5762A;
+  --radius:14px;
+  --shadow: 0 18px 40px -20px rgba(22,35,63,0.45);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:'IBM Plex Sans', sans-serif;
+  color:var(--ink);
+  background:var(--parchment);
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.wordmark,.display{font-family:'Fraunces', serif;}
+.mono, .stat-num, .pct-label, .ring-pct, table.data-table td.num{font-family:'IBM Plex Mono', monospace;}
+button{font-family:inherit;cursor:pointer;}
+:focus-visible{outline:3px solid var(--brass); outline-offset:2px;}
+a{color:inherit;}
+
+.grid-paper{
+  background-image:
+    linear-gradient(rgba(22,35,63,0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(22,35,63,0.055) 1px, transparent 1px);
+  background-size:26px 26px;
+}
+
+/* ---------- screens ---------- */
+.screen{display:none; min-height:100vh;}
+.screen.active{display:block;}
+
+/* ================= GATE ================= */
+#screen-gate{
+  background:
+    radial-gradient(circle at 15% 15%, rgba(198,161,91,0.16), transparent 45%),
+    radial-gradient(circle at 85% 85%, rgba(198,161,91,0.10), transparent 50%),
+    linear-gradient(180deg, var(--ink) 0%, var(--ink-2) 100%);
+  color:var(--parchment);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:48px 20px;
+}
+.gate-wrap{max-width:920px; width:100%; text-align:center; animation:riseIn .7s ease both;}
+.brand{display:flex; align-items:center; gap:22px; justify-content:center; margin-bottom:10px; text-align:left;}
+.brand-mark{flex:none; width:76px; height:76px;}
+.eyebrow{
+  text-transform:uppercase; letter-spacing:.18em; font-size:12px; color:var(--brass-2);
+  margin:0 0 4px; font-weight:600;
+}
+.wordmark{font-size:44px; margin:0; line-height:1; font-weight:700; letter-spacing:.01em;}
+.tagline{max-width:520px; color:#D9D4C6; margin:10px 0 0; font-size:15.5px; line-height:1.55;}
+.step-indicator{
+  display:flex; gap:26px; justify-content:center; margin:40px 0 30px; flex-wrap:wrap;
+  font-size:13px; color:#C9C2AE; letter-spacing:.03em;
+}
+.step-indicator span{display:flex; align-items:center; gap:8px;}
+.step-indicator b{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:22px; height:22px; border-radius:50%; border:1px solid var(--brass);
+  color:var(--brass-2); font-weight:600; font-size:12px; font-family:'IBM Plex Mono',monospace;
+}
+.step-indicator .done{color:var(--brass-2);}
+.role-tiles{display:grid; grid-template-columns:1fr 1fr; gap:22px; margin-top:8px;}
+@media (max-width:640px){.role-tiles{grid-template-columns:1fr;} .brand{flex-direction:column; text-align:center;}}
+.role-tile{
+  background:linear-gradient(180deg, rgba(243,238,227,0.06), rgba(243,238,227,0.02));
+  border:1px solid rgba(198,161,91,0.35);
+  border-radius:var(--radius);
+  padding:30px 24px 26px;
+  color:var(--parchment);
+  text-align:left;
+  position:relative;
+  transition:transform .25s ease, border-color .25s ease, background .25s ease;
+  overflow:hidden;
+}
+.role-tile::before{
+  content:"";
+  position:absolute; inset:0;
+  background:repeating-linear-gradient(135deg, rgba(198,161,91,0.05) 0 2px, transparent 2px 14px);
+  opacity:.6; pointer-events:none;
+}
+.role-tile:hover{transform:translateY(-5px); border-color:var(--brass-2); background:rgba(243,238,227,0.09);}
+.role-tile .tile-icon{width:40px; height:40px; margin-bottom:16px;}
+.role-tile h3{margin:0 0 6px; font-size:22px;}
+.role-tile p{margin:0; color:#C9C2AE; font-size:13.5px; line-height:1.5;}
+.role-tile .go{
+  display:inline-flex; align-items:center; gap:6px; margin-top:16px; font-size:12.5px;
+  color:var(--brass-2); text-transform:uppercase; letter-spacing:.12em; font-weight:600;
+}
+.gate-footnote{margin-top:30px; font-size:12.5px; color:#8D8874; letter-spacing:.03em;}
+
+@keyframes riseIn{from{opacity:0; transform:translateY(14px);} to{opacity:1; transform:translateY(0);}}
+
+/* ================= AUTH ================= */
+#screen-auth{
+  min-height:100vh; display:flex; align-items:center; justify-content:center;
+  padding:40px 20px;
+  background:
+    radial-gradient(circle at 90% 10%, rgba(198,161,91,0.10), transparent 45%),
+    var(--parchment);
+}
+.auth-wrap{max-width:920px; width:100%;}
+.back-link{
+  background:none; border:none; color:var(--slate); font-size:13px; margin-bottom:14px;
+  padding:6px 2px; letter-spacing:.02em;
+}
+.back-link:hover{color:var(--ink);}
+.auth-card{
+  display:grid; grid-template-columns:260px 1fr;
+  background:var(--white); border-radius:var(--radius); box-shadow:var(--shadow);
+  border:1px solid rgba(22,35,63,0.08); overflow:hidden;
+  animation:riseIn .5s ease both;
+}
+@media (max-width:760px){.auth-card{grid-template-columns:1fr;}}
+.auth-side{
+  background:linear-gradient(180deg, var(--ink) 0%, var(--ink-3) 100%);
+  color:var(--parchment); padding:30px 26px;
+}
+.auth-side h2{font-size:16px; margin:0 0 4px; color:var(--brass-2);}
+.auth-side .sub{font-size:12px; color:#B9B3A0; margin:0 0 18px;}
+.ledger-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:12px;}
+.ledger-list li{
+  display:flex; align-items:center; gap:10px; font-size:13px; color:#E4DFD1;
+  border-bottom:1px dashed rgba(198,161,91,0.25); padding-bottom:10px;
+}
+.ledger-list li .dot{width:9px; height:9px; border-radius:50%; flex:none;}
+.ledger-list li b{font-weight:600; color:var(--parchment);}
+.ledger-list li span.code{margin-left:auto; font-family:'IBM Plex Mono',monospace; font-size:11px; color:#9C9584;}
+
+.auth-main{padding:32px 34px;}
+.role-chip{
+  display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:100px;
+  background:var(--paper-2); font-size:12px; font-weight:600; letter-spacing:.04em;
+  text-transform:uppercase; color:var(--slate); margin-bottom:18px;
+}
+.role-chip .dotm{width:8px; height:8px; border-radius:50%; background:var(--brass);}
+.tabs{display:flex; gap:4px; background:var(--paper-2); padding:4px; border-radius:10px; margin-bottom:22px; width:max-content;}
+.tab{
+  border:none; background:transparent; padding:9px 18px; border-radius:8px; font-size:13.5px;
+  font-weight:600; color:var(--slate); letter-spacing:.02em; transition:all .15s ease;
+}
+.tab.active{background:var(--ink); color:var(--parchment);}
+.auth-form{display:none; flex-direction:column; gap:14px; max-width:420px;}
+.auth-form.active{display:flex;}
+.field{display:flex; flex-direction:column; gap:6px;}
+.field label{font-size:12px; font-weight:600; color:var(--slate); letter-spacing:.03em; text-transform:uppercase;}
+.field input, .field select, .field textarea{
+  border:1.5px solid #DCD5C4; border-radius:8px; padding:10px 12px; font-size:14.5px;
+  font-family:inherit; background:#FCFAF5; color:var(--ink);
+}
+.field input:focus, .field select:focus, .field textarea:focus{border-color:var(--brass);}
+.field-row{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+@media (max-width:480px){.field-row{grid-template-columns:1fr;}}
+.btn{
+  border:none; border-radius:9px; padding:11px 20px; font-size:14px; font-weight:600;
+  letter-spacing:.02em; transition:transform .12s ease, background .15s ease;
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:var(--ink); color:var(--parchment);}
+.btn-primary:hover{background:var(--ink-3);}
+.btn-brass{background:var(--brass); color:var(--ink);}
+.btn-brass:hover{background:var(--brass-2);}
+.btn-ghost{background:transparent; border:1.5px solid #D8D2C2; color:var(--slate);}
+.btn-ghost:hover{border-color:var(--slate);}
+.btn-danger{background:#F4E4DF; color:var(--rust);}
+.btn-danger:hover{background:#EFD4CB;}
+.btn-small{padding:7px 12px; font-size:12.5px;}
+.form-error{color:var(--rust); font-size:12.5px; min-height:16px;}
+.form-hint{
+  margin-top:8px; font-size:12px; color:var(--slate); background:var(--paper-2);
+  border-radius:8px; padding:10px 12px; line-height:1.5;
+}
+.form-hint b{color:var(--ink);}
+
+/* ================= DASHBOARD ================= */
+#screen-dash{min-height:100vh; background:var(--parchment);}
+.dash-top{
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+  padding:16px 30px; background:var(--ink); color:var(--parchment);
+  position:sticky; top:0; z-index:20;
+}
+.dash-brand{display:flex; align-items:center; gap:12px;}
+.dash-brand svg{width:34px; height:34px;}
+.dash-brand .wordmark{font-size:20px; margin:0;}
+.dash-brand .eyebrow{margin:0; font-size:10px;}
+.user-chip{display:flex; align-items:center; gap:12px;}
+.user-pill{
+  display:flex; align-items:center; gap:10px; background:rgba(243,238,227,0.08);
+  border:1px solid rgba(198,161,91,0.3); padding:6px 14px 6px 6px; border-radius:100px;
+}
+.user-avatar{
+  width:30px; height:30px; border-radius:50%; background:var(--brass); color:var(--ink);
+  display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; flex:none;
+}
+.user-meta{line-height:1.25;}
+.user-meta .name{font-size:13px; font-weight:600;}
+.user-meta .role{font-size:10.5px; color:#C9C2AE; text-transform:uppercase; letter-spacing:.05em;}
+
+.crest-strip{
+  display:flex; gap:10px; padding:16px 30px; overflow-x:auto; background:var(--paper-2);
+  border-bottom:1px solid #E0D8C6;
+}
+.crest-btn{
+  flex:none; display:flex; flex-direction:column; align-items:center; gap:6px; background:none; border:none;
+  padding:6px 10px; border-radius:10px; opacity:.62; transition:opacity .2s ease, transform .2s ease;
+}
+.crest-btn:hover{opacity:.9; transform:translateY(-2px);}
+.crest-btn.active{opacity:1;}
+.crest-btn svg{width:52px; height:60px; display:block;}
+.crest-btn .label{font-size:11px; font-weight:600; letter-spacing:.03em; color:var(--ink);}
+
+.dash-tabs{display:flex; gap:6px; padding:14px 30px 0; flex-wrap:wrap;}
+.dash-tabs .tab{background:var(--white); border:1px solid #E0D8C6;}
+.dash-tabs .tab.active{background:var(--ink); border-color:var(--ink); color:var(--parchment);}
+
+.dash-main{padding:22px 30px 60px;}
+.panel{display:none;}
+.panel.active{display:block; animation:fadeUp .4s ease both;}
+@keyframes fadeUp{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);}}
+
+.section-head{display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:16px; flex-wrap:wrap;}
+.section-head h2{margin:0; font-size:22px;}
+.section-head p{margin:4px 0 0; color:var(--slate); font-size:13.5px;}
+
+.compare-card{
+  background:var(--ink); color:var(--parchment); border-radius:var(--radius); padding:22px 24px;
+  margin-bottom:22px; box-shadow:var(--shadow);
+}
+.compare-card h3{margin:0 0 2px; font-size:15px; color:var(--brass-2);}
+.compare-card p{margin:0 0 14px; font-size:12.5px; color:#C9C2AE;}
+.compare-chart-wrap{height:190px;}
+
+.branch-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(430px,1fr)); gap:20px;}
+@media (max-width:480px){.branch-grid{grid-template-columns:1fr;}}
+.branch-card{
+  background:var(--white); border:1px solid #E7E0D0; border-radius:var(--radius); padding:20px 22px;
+  box-shadow:0 10px 26px -18px rgba(22,35,63,0.35);
+}
+.branch-card .bc-head{display:flex; align-items:center; gap:14px; margin-bottom:14px;}
+.branch-card .bc-head svg{width:44px; height:50px; flex:none;}
+.branch-card .bc-head h3{margin:0; font-size:17px;}
+.branch-card .bc-head .full{margin:1px 0 0; font-size:12px; color:var(--slate);}
+.rings-row{display:flex; gap:14px; margin-bottom:16px;}
+.ring-item{flex:1; text-align:center;}
+.ring-item svg{width:100%; max-width:88px; height:auto;}
+.ring-item .ring-label{font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--slate); margin-top:4px; font-weight:600;}
+.mini-charts{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+.mini-chart-box{background:var(--paper-2); border-radius:10px; padding:10px 12px 6px;}
+.mini-chart-box .mc-title{font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--slate); font-weight:700; margin-bottom:4px;}
+.mini-chart-box .mc-canvas-wrap{height:90px;}
+
+/* Mark attendance */
+.card{background:var(--white); border:1px solid #E7E0D0; border-radius:var(--radius); padding:22px 24px; box-shadow:0 10px 26px -18px rgba(22,35,63,0.3);}
+.mark-controls{display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; margin-bottom:18px;}
+.roster-list{border-top:1px solid #ECE5D5;}
+.roster-row{
+  display:flex; align-items:center; gap:14px; padding:11px 4px; border-bottom:1px solid #ECE5D5;
+}
+.roster-row .idx{font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:#9C9584; width:26px;}
+.roster-row .rname{flex:1; font-size:14px; font-weight:500;}
+.toggle-pair{display:flex; gap:6px;}
+.toggle-btn{
+  border:1.5px solid #DCD5C4; background:#FCFAF5; padding:6px 13px; border-radius:100px; font-size:12px; font-weight:600;
+}
+.toggle-btn.present.on{background:var(--forest); border-color:var(--forest); color:#fff;}
+.toggle-btn.absent.on{background:var(--rust); border-color:var(--rust); color:#fff;}
+.mark-actions{display:flex; justify-content:space-between; align-items:center; margin-top:18px; flex-wrap:wrap; gap:10px;}
+.stamp-note{font-size:12px; color:var(--slate);}
+
+/* tables / badges */
+table.data-table{width:100%; border-collapse:collapse; font-size:13.5px;}
+table.data-table th{
+  text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--slate);
+  border-bottom:2px solid #E0D8C6; padding:8px 10px;
+}
+table.data-table td{padding:10px; border-bottom:1px solid #ECE5D5;}
+.status-badge{padding:4px 11px; border-radius:100px; font-size:11.5px; font-weight:700; letter-spacing:.03em;}
+.status-pending{background:#F3E7C9; color:#8A6A1F;}
+.status-approved{background:#DCEADF; color:var(--forest);}
+.status-rejected{background:#F4E0DA; color:var(--rust);}
+.empty-state{padding:34px 10px; text-align:center; color:var(--slate);}
+.empty-state .glyph{font-size:30px; margin-bottom:8px;}
+
+.two-col{display:grid; grid-template-columns:1.15fr .85fr; gap:22px; align-items:start;}
+@media (max-width:880px){.two-col{grid-template-columns:1fr;}}
+
+.toast{
+  position:fixed; bottom:26px; left:50%; transform:translate(-50%,20px); background:var(--ink); color:var(--parchment);
+  padding:13px 22px; border-radius:10px; font-size:13.5px; box-shadow:var(--shadow); opacity:0; pointer-events:none;
+  transition:all .3s ease; z-index:100; display:flex; align-items:center; gap:10px;
+}
+.toast.show{opacity:1; transform:translate(-50%,0);}
+.toast .dotm{width:8px; height:8px; border-radius:50%; background:var(--brass-2);}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:.001s !important; transition-duration:.001s !important;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ============ GATE ============ -->
+<section id="screen-gate" class="screen active">
+  <div class="gate-wrap">
+    <div class="brand">
+      <div class="brand-mark" id="brand-mark-gate"></div>
+      <div>
+        <p class="eyebrow">Institute Portal · College of Engineering</p>
+        <h1 class="wordmark">SmartAttend</h1>
+        <p class="tagline">Attendance the way a departmental ledger keeps it — daily, monthly, yearly, per branch — for everyone from first-years to the faculty seal.</p>
+      </div>
+    </div>
+
+    <div class="step-indicator">
+      <span><b>1</b> Choose who you are</span>
+      <span><b>2</b> Sign in or register</span>
+      <span><b>3</b> Reach your ledger</span>
+    </div>
+
+    <div class="role-tiles">
+      <button class="role-tile" data-role="student">
+        <svg class="tile-icon" viewBox="0 0 40 40" fill="none"><path d="M20 5 3 13l17 8 17-8-17-8Z" stroke="#E4C77E" stroke-width="2" stroke-linejoin="round"/><path d="M10 18v9c0 3 4.5 6 10 6s10-3 10-6v-9" stroke="#E4C77E" stroke-width="2"/><path d="M34 15v10" stroke="#E4C77E" stroke-width="2" stroke-linecap="round"/></svg>
+        <h3>I'm a Student</h3>
+        <p>View your daily, monthly and yearly attendance, and file a leave request when you need one.</p>
+        <span class="go">Continue as student →</span>
+      </button>
+      <button class="role-tile" data-role="faculty">
+        <svg class="tile-icon" viewBox="0 0 40 40" fill="none"><rect x="6" y="9" width="28" height="20" rx="2" stroke="#E4C77E" stroke-width="2"/><path d="M6 14h28" stroke="#E4C77E" stroke-width="2"/><path d="M13 34h14" stroke="#E4C77E" stroke-width="2" stroke-linecap="round"/><path d="M20 29v5" stroke="#E4C77E" stroke-width="2"/><path d="M12 21l3 3 6-6" stroke="#E4C77E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h3>I'm Faculty</h3>
+        <p>Mark daily attendance for your department, review the ledgers, and act on leave requests.</p>
+        <span class="go">Continue as faculty →</span>
+      </button>
+    </div>
+    <p class="gate-footnote">E&amp;TC · CSE · Civil · AI &amp; DS · Mechanical — five department seals, one shared register.</p>
+  </div>
+</section>
+
+<!-- ============ AUTH ============ -->
+<section id="screen-auth" class="screen">
+  <div class="auth-wrap">
+    <button class="back-link" id="btn-back-gate">← change role</button>
+    <div class="auth-card">
+      <div class="auth-side">
+        <h2>Departments on record</h2>
+        <p class="sub">Every branch keeps its own ledger inside SmartAttend.</p>
+        <ul class="ledger-list" id="ledger-branches"></ul>
+      </div>
+      <div class="auth-main">
+        <div class="role-chip"><span class="dotm"></span><span id="chosen-role-label">Student</span> access</div>
+        <div class="tabs" id="auth-tabs">
+          <button class="tab active" data-tab="login">Log in</button>
+          <button class="tab" data-tab="signup">Sign up</button>
+        </div>
+
+        <form id="form-login" class="auth-form active" autocomplete="off">
+          <div class="field">
+            <label for="login-email">Email</label>
+            <input type="email" id="login-email" required placeholder="you@college.edu">
+          </div>
+          <div class="field">
+            <label for="login-password">Password</label>
+            <input type="password" id="login-password" required placeholder="••••••••">
+          </div>
+          <p class="form-error" id="login-error"></p>
+          <button type="submit" class="btn btn-primary">Log in →</button>
+          <div class="form-hint">
+            <b>Demo accounts</b> for presentation: <br>
+            Faculty — faculty@college.edu / pass1234 <br>
+            Student — student@college.edu / pass1234
+          </div>
+        </form>
+
+        <form id="form-signup" class="auth-form" autocomplete="off">
+          <div class="field-row">
+            <div class="field"><label for="su-name">Full name</label><input id="su-name" required placeholder="Aarav Deshmukh"></div>
+            <div class="field"><label for="su-branch">Department</label>
+              <select id="su-branch" required></select>
+            </div>
+          </div>
+          <div class="field"><label for="su-email">Email</label><input type="email" id="su-email" required placeholder="you@college.edu"></div>
+          <div class="field-row">
+            <div class="field"><label for="su-password">Password</label><input type="password" id="su-password" required placeholder="min. 4 characters"></div>
+            <div class="field" id="su-extra-wrap"><label id="su-extra-label" for="su-extra">Roll number</label><input id="su-extra" placeholder="e.g. ENTC2027-014"></div>
+          </div>
+          <p class="form-error" id="signup-error"></p>
+          <button type="submit" class="btn btn-primary">Create account →</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DASHBOARD ============ -->
+<section id="screen-dash" class="screen grid-paper">
+  <header class="dash-top">
+    <div class="dash-brand">
+      <div id="brand-mark-dash"></div>
+      <div>
+        <p class="eyebrow" style="color:#B9B3A0;">College of Engineering</p>
+        <h1 class="wordmark">SmartAttend</h1>
+      </div>
+    </div>
+    <div class="user-chip">
+      <div class="user-pill">
+        <div class="user-avatar" id="user-avatar">S</div>
+        <div class="user-meta">
+          <div class="name" id="user-name">—</div>
+          <div class="role" id="user-role">—</div>
+        </div>
+      </div>
+      <button class="btn btn-ghost btn-small" id="btn-logout" style="color:#EFE9DA; border-color:rgba(198,161,91,0.4);">Log out</button>
+    </div>
+  </header>
+
+  <nav class="crest-strip" id="crest-strip"></nav>
+  <nav class="dash-tabs tabs" id="dash-tabs"></nav>
+
+  <main class="dash-main" id="dash-panels">
+    <div class="panel active" id="panel-overview"></div>
+    <div class="panel" id="panel-mark"></div>
+    <div class="panel" id="panel-leaverequests"></div>
+    <div class="panel" id="panel-myattendance"></div>
+    <div class="panel" id="panel-applyleave"></div>
+  </main>
+</section>
+
+<div class="toast" id="toast"><span class="dotm"></span><span id="toast-text"></span></div>
+</div>
+
+<script>
+/* =========================================================
+   CONFIG — branches, icons, seals
+   ========================================================= */
+const BRANCHES = [
+  {code:'entc', name:'Electronics & Telecommunication', short:'E&TC', color:'var(--entc)', hex:'#2E6B8C', base:88},
+  {code:'cse',  name:'Computer Science & Engineering',  short:'CSE',  color:'var(--cse)',  hex:'#3F6C51', base:92},
+  {code:'ce',   name:'Civil Engineering',                short:'CE',   color:'var(--ce)',   hex:'#8B5E34', base:81},
+  {code:'aids', name:'Artificial Intelligence & Data Science', short:'AI&DS', color:'var(--aids)', hex:'#6B4F97', base:90},
+  {code:'mech', name:'Mechanical Engineering',            short:'MECH', color:'var(--mech)', hex:'#B5762A', base:85},
+];
+
+function branchByCode(c){ return BRANCHES.find(b=>b.code===c) || BRANCHES[0]; }
+
+/* per-branch icon glyph (drawn inside the seal circle, centered around 0,0, ~28px wide) */
+function branchGlyph(code){
+  switch(code){
+    case 'entc': return '<path d="M-14 4a14 10 0 0 1 28 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M-9 6a9 6.4 0 0 1 18 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="0" cy="8" r="2.6" fill="currentColor"/>';
+    case 'cse': return '<path d="M-6 -8 -14 0 -6 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 -8 14 0 6 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 -10 -2 10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>';
+    case 'ce': return '<path d="M-14 8h28" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M-11 8v-5M-4 8v-8M4 8v-8M11 8v-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M-14 3 0 -9 14 3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>';
+    case 'aids': return '<circle cx="-11" cy="-6" r="2.6" fill="currentColor"/><circle cx="11" cy="-6" r="2.6" fill="currentColor"/><circle cx="0" cy="9" r="2.6" fill="currentColor"/><circle cx="0" cy="-9" r="2.2" fill="currentColor"/><path d="M-11 -6 0 -9 11 -6 0 9 -11 -6M0 -9 0 9" stroke="currentColor" stroke-width="1.6" fill="none"/>';
+    case 'mech': return '<circle cx="0" cy="0" r="4.4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M0 -12v4M0 8v4M-12 0h4M8 0h4M-8.5 -8.5l2.8 2.8M5.7 5.7l2.8 2.8M8.5 -8.5l-2.8 2.8M-5.7 5.7l-2.8 2.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>';
+    default: return '';
+  }
+}
+
+/* seal / crest badge SVG, size in px, returns full markup */
+function crestSVG(code, opts){
+  opts = opts||{};
+  const b = branchByCode(code);
+  const showLabel = opts.label !== false;
+  return `<svg viewBox="0 0 60 72" xmlns="http://www.w3.org/2000/svg" style="color:${b.hex}">
+    <circle cx="30" cy="30" r="26" fill="${b.hex}1A" stroke="${b.hex}" stroke-width="2"/>
+    <circle cx="30" cy="30" r="21" fill="none" stroke="${b.hex}" stroke-width="1" stroke-dasharray="2 3" opacity=".7"/>
+    <g transform="translate(30,30)">${branchGlyph(code)}</g>
+    ${showLabel ? `<text x="30" y="66" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="${b.hex}">${b.short}</text>` : ''}
+  </svg>`;
+}
+
+/* institute seal for brand mark (gate/dashboard header) */
+function instituteSeal(){
+  return `<svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="30" cy="30" r="27" fill="none" stroke="#C6A15B" stroke-width="2"/>
+    <circle cx="30" cy="30" r="21" fill="none" stroke="#C6A15B" stroke-width="1" stroke-dasharray="1.5 3"/>
+    <path d="M30 12 46 20v12c0 10-7 17-16 20-9-3-16-10-16-20V20l16-8Z" fill="none" stroke="#E4C77E" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M22 29l6 6 11-12" fill="none" stroke="#E4C77E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+/* =========================================================
+   API CLIENT — talks to the Vercel serverless backend (/api/*)
+   All data (users, roster, attendance records, leave requests)
+   now lives in MongoDB; only the auth token stays in localStorage.
+   ========================================================= */
+const KEY = { token:'sa_token' };
+
+function getToken(){ try{ return localStorage.getItem(KEY.token); }catch(e){ return null; } }
+function setToken(t){ try{ localStorage.setItem(KEY.token, t); }catch(e){ /* ignore */ } }
+function clearToken(){ try{ localStorage.removeItem(KEY.token); }catch(e){ /* ignore */ } }
+
+async function api(path, options){
+  options = options || {};
+  const headers = Object.assign({'Content-Type':'application/json'}, options.headers||{});
+  const token = getToken();
+  if(token) headers['Authorization'] = 'Bearer ' + token;
+  let res;
+  try{
+    res = await fetch('/api'+path, Object.assign({}, options, {headers}));
+  }catch(e){
+    throw new Error('Could not reach the server. Check your connection and try again.');
+  }
+  let data = null;
+  try{ data = await res.json(); }catch(e){ /* no body */ }
+  if(!res.ok){
+    throw new Error((data && data.error) || `Request failed (${res.status})`);
+  }
+  return data;
+}
+const apiGet = (path) => api(path, {method:'GET'});
+const apiPost = (path, body) => api(path, {method:'POST', body:JSON.stringify(body)});
+const apiPatch = (path, body) => api(path, {method:'PATCH', body:JSON.stringify(body)});
+
+/* =========================================================
+   STATS — fetched from the backend (/api/stats), which blends
+   real recorded attendance with deterministic demo percentages
+   so charts look populated from day one.
+   ========================================================= */
+async function branchStats(branchCode){
+  return apiGet('/stats?branch='+encodeURIComponent(branchCode));
+}
+async function studentStats(userId, branchCode){
+  return apiGet('/stats?branch='+encodeURIComponent(branchCode)+'&studentId='+encodeURIComponent(userId));
+}
+
+/* =========================================================
+   RING (circular progress) SVG builder
+   ========================================================= */
+function ringSVG(pct, hex, label){
+  const r=40, c=2*Math.PI*r;
+  const off = c*(1-pct/100);
+  return `<svg viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="${r}" fill="none" stroke="#ECE5D5" stroke-width="9"/>
+    <circle class="ring-fg" cx="50" cy="50" r="${r}" fill="none" stroke="${hex}" stroke-width="9"
+      stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c}"
+      data-target="${off}" transform="rotate(-90 50 50)"/>
+    <text x="50" y="47" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="19" font-weight="600" fill="#16233F">${pct}%</text>
+    <text x="50" y="63" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="8.5" fill="#4A5568">${label}</text>
+  </svg>`;
+}
+function animateRings(container){
+  requestAnimationFrame(()=>{
+    container.querySelectorAll('.ring-fg').forEach(c=>{
+      const target = c.getAttribute('data-target');
+      c.style.transition = 'stroke-dashoffset 1s ease';
+      requestAnimationFrame(()=>{ c.style.strokeDashoffset = target; });
+    });
+  });
+}
+
+/* =========================================================
+   SESSION / AUTH
+   ========================================================= */
+let chosenRole = 'student';
+let chartInstances = {};
+
+function destroyChart(id){ if(chartInstances[id]){ chartInstances[id].destroy(); delete chartInstances[id]; } }
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  document.getElementById('toast-text').textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._tm);
+  showToast._tm = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+function setScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* ---- gate ---- */
+document.getElementById('brand-mark-gate').innerHTML = instituteSeal();
+document.getElementById('brand-mark-dash').innerHTML = instituteSeal();
+document.querySelectorAll('.role-tile').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    chosenRole = btn.getAttribute('data-role');
+    document.getElementById('chosen-role-label').textContent = chosenRole==='student' ? 'Student' : 'Faculty';
+    document.getElementById('su-extra-label').textContent = chosenRole==='student' ? 'Roll number' : 'Subject / designation';
+    document.getElementById('su-extra').placeholder = chosenRole==='student' ? 'e.g. CSE2027-014' : 'e.g. Assistant Professor, Thermodynamics';
+    setScreen('screen-auth');
+  });
+});
+document.getElementById('btn-back-gate').addEventListener('click', ()=> setScreen('screen-gate'));
+
+/* ledger list on auth screen */
+(function renderLedger(){
+  const ul = document.getElementById('ledger-branches');
+  ul.innerHTML = BRANCHES.map(b=>`<li><span class="dot" style="background:${b.hex}"></span><b>${b.short}</b><span class="code">${b.code}</span></li>`).join('');
+})();
+/* branch select in signup */
+(function fillBranchSelect(){
+  const sel = document.getElementById('su-branch');
+  sel.innerHTML = BRANCHES.map(b=>`<option value="${b.code}">${b.short} — ${b.name}</option>`).join('');
+})();
+
+/* auth tabs */
+document.getElementById('auth-tabs').addEventListener('click', e=>{
+  const btn = e.target.closest('.tab'); if(!btn) return;
+  document.querySelectorAll('#auth-tabs .tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  const tab = btn.getAttribute('data-tab');
+  document.getElementById('form-login').classList.toggle('active', tab==='login');
+  document.getElementById('form-signup').classList.toggle('active', tab==='signup');
+});
+
+/* login submit */
+document.getElementById('form-login').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const email = document.getElementById('login-email').value.trim().toLowerCase();
+  const pass = document.getElementById('login-password').value;
+  const err = document.getElementById('login-error');
+  const btn = e.target.querySelector('button[type="submit"]');
+  err.textContent = ''; btn.disabled = true;
+  try{
+    const data = await apiPost('/auth/login', {email, password:pass, role:chosenRole});
+    setToken(data.token);
+    enterDashboard(data.user);
+  }catch(ex){
+    err.textContent = ex.message;
+  }finally{
+    btn.disabled = false;
+  }
+});
+
+/* signup submit */
+document.getElementById('form-signup').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const name = document.getElementById('su-name').value.trim();
+  const branch = document.getElementById('su-branch').value;
+  const email = document.getElementById('su-email').value.trim().toLowerCase();
+  const pass = document.getElementById('su-password').value;
+  const extra = document.getElementById('su-extra').value.trim();
+  const err = document.getElementById('signup-error');
+  const btn = e.target.querySelector('button[type="submit"]');
+  if(!name || !email || pass.length<4){ err.textContent='Fill in every field — password needs at least 4 characters.'; return; }
+  err.textContent = ''; btn.disabled = true;
+  try{
+    const data = await apiPost('/auth/signup', {name, email, password:pass, role:chosenRole, branch, extra});
+    setToken(data.token);
+    showToast('Account created — welcome to the ledger.');
+    enterDashboard(data.user);
+  }catch(ex){
+    err.textContent = ex.message;
+  }finally{
+    btn.disabled = false;
+  }
+});
+
+/* logout */
+document.getElementById('btn-logout').addEventListener('click', ()=>{
+  clearToken();
+  document.getElementById('form-login').reset();
+  setScreen('screen-gate');
+});
+
+/* =========================================================
+   DASHBOARD STATE
+   ========================================================= */
+let currentUser = null;
+let activeBranchFilter = 'all';
+let activeDashTab = 'overview';
+
+function enterDashboard(user){
+  currentUser = user;
+  document.getElementById('user-name').textContent = user.name;
+  document.getElementById('user-role').textContent = user.role + ' · ' + branchByCode(user.branch).short;
+  document.getElementById('user-avatar').textContent = user.name.trim()[0].toUpperCase();
+  activeBranchFilter = user.role==='faculty' ? user.branch : 'all';
+  buildCrestStrip();
+  buildDashTabs();
+  setScreen('screen-dash');
+  renderActivePanel();
+}
+
+/* crest navigation strip */
+function buildCrestStrip(){
+  const strip = document.getElementById('crest-strip');
+  const items = [{code:'all', short:'All', special:true}].concat(BRANCHES);
+  strip.innerHTML = items.map(b=>{
+    const svg = b.special
+      ? `<svg viewBox="0 0 60 72"><circle cx="30" cy="30" r="26" fill="#16233F1A" stroke="#16233F" stroke-width="2"/><path d="M18 30h24M30 18v24" stroke="#16233F" stroke-width="3" stroke-linecap="round"/><text x="30" y="66" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#16233F">ALL</text></svg>`
+      : crestSVG(b.code);
+    return `<button class="crest-btn ${activeBranchFilter===b.code?'active':''}" data-branch="${b.code}">${svg}<span class="label">${b.short||b.short}</span></button>`;
+  }).join('');
+  strip.querySelectorAll('.crest-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      activeBranchFilter = btn.getAttribute('data-branch');
+      strip.querySelectorAll('.crest-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      renderActivePanel();
+    });
+  });
+}
+
+function buildDashTabs(){
+  const tabs = currentUser.role==='faculty'
+    ? [{id:'overview',label:'Department overview'},{id:'mark',label:'Mark attendance'},{id:'leaverequests',label:'Leave requests'}]
+    : [{id:'overview',label:'Department overview'},{id:'myattendance',label:'My attendance'},{id:'applyleave',label:'Apply for leave'}];
+  const nav = document.getElementById('dash-tabs');
+  nav.innerHTML = tabs.map((t,i)=>`<button class="tab ${i===0?'active':''}" data-tab="${t.id}">${t.label}</button>`).join('');
+  activeDashTab = tabs[0].id;
+  nav.querySelectorAll('.tab').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      nav.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      activeDashTab = btn.getAttribute('data-tab');
+      renderActivePanel();
+    });
+  });
+}
+
+function renderActivePanel(){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  const panelId = 'panel-'+activeDashTab;
+  document.getElementById(panelId).classList.add('active');
+  if(activeDashTab==='overview') renderOverview();
+  else if(activeDashTab==='mark') renderMarkAttendance();
+  else if(activeDashTab==='leaverequests') renderLeaveRequests();
+  else if(activeDashTab==='myattendance') renderMyAttendance();
+  else if(activeDashTab==='applyleave') renderApplyLeave();
+}
+
+/* ---------- OVERVIEW ---------- */
+async function renderOverview(){
+  const panel = document.getElementById('panel-overview');
+  const branchesToShow = activeBranchFilter==='all' ? BRANCHES : [branchByCode(activeBranchFilter)];
+  const requestToken = (renderOverview._token = Symbol());
+
+  const compareBlock = activeBranchFilter==='all' ? `
+    <div class="compare-card">
+      <h3>Institute-wide comparison</h3>
+      <p>Year-to-date attendance across every department, side by side.</p>
+      <div class="compare-chart-wrap"><canvas id="chart-compare"></canvas></div>
+    </div>` : '';
+
+  panel.innerHTML = `
+    <div class="section-head">
+      <div>
+        <h2>Department overview</h2>
+        <p>Daily, monthly and yearly attendance, straight from each department's ledger.</p>
+      </div>
+    </div>
+    ${compareBlock}
+    <div class="branch-grid" id="branch-grid"><div class="empty-state">Loading ledger…</div></div>
+  `;
+
+  // fetch stats for every branch we need (covers both the cards and the compare chart)
+  const branchesNeeded = activeBranchFilter==='all' ? BRANCHES : branchesToShow;
+  const statsList = await Promise.all(branchesNeeded.map(b=>branchStats(b.code)));
+  if(renderOverview._token !== requestToken) return; // a newer render started, drop this one
+  const statsByCode = {};
+  branchesNeeded.forEach((b,i)=> statsByCode[b.code]=statsList[i]);
+
+  const grid = document.getElementById('branch-grid');
+  grid.innerHTML = branchesToShow.map(b=>{
+    const s = statsByCode[b.code];
+    return `<div class="branch-card" data-branch="${b.code}">
+      <div class="bc-head">
+        ${crestSVG(b.code)}
+        <div><h3>${b.short}</h3><p class="full">${b.name}</p></div>
+      </div>
+      <div class="rings-row">
+        <div class="ring-item">${ringSVG(s.today, b.hex, 'Today')}</div>
+        <div class="ring-item">${ringSVG(s.month, b.hex, 'This month')}</div>
+        <div class="ring-item">${ringSVG(s.year, b.hex, 'This year')}</div>
+      </div>
+      <div class="mini-charts">
+        <div class="mini-chart-box"><div class="mc-title">Last 7 days</div><div class="mc-canvas-wrap"><canvas id="daily-${b.code}"></canvas></div></div>
+        <div class="mini-chart-box"><div class="mc-title">Monthly trend (12 mo)</div><div class="mc-canvas-wrap"><canvas id="monthly-${b.code}"></canvas></div></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  animateRings(grid);
+
+  branchesToShow.forEach(b=>{
+    const s = statsByCode[b.code];
+    destroyChart('daily-'+b.code);
+    chartInstances['daily-'+b.code] = new Chart(document.getElementById('daily-'+b.code), {
+      type:'bar',
+      data:{ labels:s.daily.map(d=>d.label), datasets:[{ data:s.daily.map(d=>d.pct), backgroundColor:b.hex, borderRadius:4, maxBarThickness:20 }]},
+      options: miniChartOpts()
+    });
+    destroyChart('monthly-'+b.code);
+    chartInstances['monthly-'+b.code] = new Chart(document.getElementById('monthly-'+b.code), {
+      type:'line',
+      data:{ labels:s.monthly.map(d=>d.label), datasets:[{ data:s.monthly.map(d=>d.pct), borderColor:b.hex, backgroundColor:b.hex+'22', fill:true, tension:.35, pointRadius:0, borderWidth:2 }]},
+      options: miniChartOpts()
+    });
+  });
+
+  if(activeBranchFilter==='all'){
+    const yearVals = BRANCHES.map(b=>statsByCode[b.code].year);
+    destroyChart('chart-compare');
+    chartInstances['chart-compare'] = new Chart(document.getElementById('chart-compare'), {
+      type:'bar',
+      data:{ labels:BRANCHES.map(b=>b.short), datasets:[{ data:yearVals, backgroundColor:BRANCHES.map(b=>b.hex), borderRadius:6, maxBarThickness:56 }]},
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>c.parsed.y+'% attendance'}}},
+        scales:{ y:{min:0,max:100, ticks:{color:'#C9C2AE', callback:v=>v+'%'}, grid:{color:'rgba(243,238,227,0.08)'}}, x:{ticks:{color:'#E4DFD1'}, grid:{display:false}} }
+      }
+    });
+  }
+}
+function miniChartOpts(){
+  return { responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>c.parsed.y+'%'}}},
+    scales:{ y:{min:0,max:100, display:false}, x:{ ticks:{color:'#4A5568', font:{size:10}}, grid:{display:false} } }
+  };
+}
+
+/* ---------- MARK ATTENDANCE (faculty) ---------- */
+function renderMarkAttendance(){
+  const panel = document.getElementById('panel-mark');
+  const myBranch = currentUser.branch;
+  panel.innerHTML = `
+    <div class="section-head">
+      <div><h2>Mark attendance</h2><p>Stamp today's roll call for your department, one row at a time.</p></div>
+    </div>
+    <div class="card">
+      <div class="mark-controls">
+        <div class="field" style="min-width:220px;">
+          <label for="mark-branch">Department</label>
+          <select id="mark-branch"></select>
+        </div>
+        <div class="field">
+          <label for="mark-date">Date</label>
+          <input type="date" id="mark-date">
+        </div>
+        <div style="display:flex; gap:8px; margin-left:auto;">
+          <button class="btn btn-ghost btn-small" id="btn-mark-allpresent">Mark all present</button>
+          <button class="btn btn-ghost btn-small" id="btn-mark-allabsent">Mark all absent</button>
+        </div>
+      </div>
+      <div class="roster-list" id="roster-list"></div>
+      <div class="mark-actions">
+        <span class="stamp-note">Attendance is saved to that department's ledger the moment you record it.</span>
+        <button class="btn btn-brass" id="btn-save-attendance">Record attendance ✓</button>
+      </div>
+    </div>
+  `;
+  const sel = document.getElementById('mark-branch');
+  sel.innerHTML = BRANCHES.map(b=>`<option value="${b.code}" ${b.code===myBranch?'selected':''}>${b.short} — ${b.name}</option>`).join('');
+  const dateInput = document.getElementById('mark-date');
+  const today = new Date().toISOString().slice(0,10);
+  dateInput.value = today; dateInput.max = today;
+
+  async function drawRoster(){
+    const branch = sel.value;
+    const iso = dateInput.value;
+    const listEl = document.getElementById('roster-list');
+    listEl.innerHTML = `<div class="empty-state">Loading roster…</div>`;
+    const requestToken = (drawRoster._token = Symbol());
+    const [rosterRes, attRes] = await Promise.all([
+      apiGet('/roster?branch='+encodeURIComponent(branch)),
+      apiGet('/attendance?branch='+encodeURIComponent(branch)+'&date='+encodeURIComponent(iso)),
+    ]);
+    if(drawRoster._token !== requestToken) return; // superseded by a newer selection
+    const roster = rosterRes.roster || [];
+    const dayRec = attRes.records || {};
+    listEl.innerHTML = roster.map((s,i)=>{
+      const state = dayRec.hasOwnProperty(s.id) ? dayRec[s.id] : true;
+      return `<div class="roster-row" data-sid="${s.id}">
+        <span class="idx">${(i+1).toString().padStart(2,'0')}</span>
+        <span class="rname">${s.name} <span style="color:#9C9584; font-family:'IBM Plex Mono',monospace; font-size:11px;">· ${s.roll}</span></span>
+        <div class="toggle-pair">
+          <button type="button" class="toggle-btn present ${state?'on':''}" data-val="true">Present</button>
+          <button type="button" class="toggle-btn absent ${!state?'on':''}" data-val="false">Absent</button>
+        </div>
+      </div>`;
+    }).join('') || `<div class="empty-state"><div class="glyph">🗂️</div>No students on record for this department yet.</div>`;
+  }
+  drawRoster();
+  sel.addEventListener('change', drawRoster);
+  dateInput.addEventListener('change', drawRoster);
+
+  document.getElementById('roster-list').addEventListener('click', e=>{
+    const btn = e.target.closest('.toggle-btn'); if(!btn) return;
+    const row = btn.closest('.roster-row');
+    row.querySelectorAll('.toggle-btn').forEach(b=>b.classList.remove('on'));
+    btn.classList.add('on');
+  });
+  document.getElementById('btn-mark-allpresent').addEventListener('click', ()=>{
+    document.querySelectorAll('#roster-list .roster-row').forEach(r=>{
+      r.querySelector('.present').classList.add('on'); r.querySelector('.absent').classList.remove('on');
+    });
+  });
+  document.getElementById('btn-mark-allabsent').addEventListener('click', ()=>{
+    document.querySelectorAll('#roster-list .roster-row').forEach(r=>{
+      r.querySelector('.absent').classList.add('on'); r.querySelector('.present').classList.remove('on');
+    });
+  });
+  document.getElementById('btn-save-attendance').addEventListener('click', async e=>{
+    const branch = sel.value, iso = dateInput.value;
+    const dayRec = {};
+    document.querySelectorAll('#roster-list .roster-row').forEach(row=>{
+      const sid = row.getAttribute('data-sid');
+      dayRec[sid] = row.querySelector('.present').classList.contains('on');
+    });
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try{
+      await apiPost('/attendance', {branch, date:iso, records:dayRec});
+      showToast(`Attendance recorded for ${branchByCode(branch).short} on ${iso}.`);
+    }catch(ex){
+      showToast(ex.message || 'Could not save attendance.');
+    }finally{
+      btn.disabled = false;
+    }
+  });
+}
+
+/* ---------- LEAVE REQUESTS (faculty review) ---------- */
+function renderLeaveRequests(){
+  const panel = document.getElementById('panel-leaverequests');
+  panel.innerHTML = `
+    <div class="section-head">
+      <div><h2>Leave requests</h2><p>Approve or reject leave applications filed by students.</p></div>
+    </div>
+    <div class="card"><div id="leave-table-wrap"></div></div>
+  `;
+  drawLeaveTable(true);
+}
+async function drawLeaveTable(facultyView){
+  const wrap = document.getElementById('leave-table-wrap');
+  wrap.innerHTML = `<div class="empty-state">Loading requests…</div>`;
+  const requestToken = (drawLeaveTable._token = Symbol());
+  let leaves;
+  try{
+    const data = await apiGet('/leaves'); // backend already filters by role/branch or by student
+    leaves = data.leaves;
+  }catch(ex){
+    if(drawLeaveTable._token !== requestToken) return;
+    wrap.innerHTML = `<div class="empty-state">Could not load leave requests: ${ex.message}</div>`;
+    return;
+  }
+  if(drawLeaveTable._token !== requestToken) return;
+  leaves = leaves.slice().sort((a,b)=> (a.status==='pending'?0:1) - (b.status==='pending'?0:1) || b.createdAt-a.createdAt);
+  if(!leaves.length){
+    wrap.innerHTML = `<div class="empty-state"><div class="glyph">🗒️</div>${facultyView?'No leave requests filed yet.':'You haven\\'t applied for any leave yet.'}</div>`;
+    return;
+  }
+  wrap.innerHTML = `<table class="data-table"><thead><tr>
+    ${facultyView?'<th>Student</th>':''}<th>From</th><th>To</th><th>Reason</th><th>Status</th>${facultyView?'<th>Action</th>':''}
+    </tr></thead><tbody>
+    ${leaves.map(l=>`<tr data-id="${l.id}">
+      ${facultyView?`<td>${l.studentName}</td>`:''}
+      <td class="num">${l.from}</td><td class="num">${l.to}</td><td>${l.reason}</td>
+      <td><span class="status-badge status-${l.status}">${l.status}</span></td>
+      ${facultyView ? `<td>${l.status==='pending' ? `
+        <button class="btn btn-small" style="background:#DCEADF;color:#3F6C51;" data-act="approve">Approve</button>
+        <button class="btn btn-small btn-danger" data-act="reject">Reject</button>` : '—'}</td>` : ''}
+    </tr>`).join('')}
+    </tbody></table>`;
+  if(facultyView){
+    wrap.querySelectorAll('button[data-act]').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        const id = btn.closest('tr').getAttribute('data-id');
+        const status = btn.getAttribute('data-act')==='approve' ? 'approved' : 'rejected';
+        btn.closest('tr').querySelectorAll('button').forEach(b=>b.disabled=true);
+        try{
+          await apiPatch('/leaves/'+id, {status});
+          showToast(`Request ${status}.`);
+        }catch(ex){
+          showToast(ex.message || 'Could not update the request.');
+        }
+        drawLeaveTable(true);
+      });
+    });
+  }
+}
+
+/* ---------- MY ATTENDANCE (student) ---------- */
+async function renderMyAttendance(){
+  const panel = document.getElementById('panel-myattendance');
+  const b = branchByCode(currentUser.branch);
+  panel.innerHTML = `<div class="empty-state">Loading your attendance…</div>`;
+  const s = await studentStats(currentUser.id, currentUser.branch);
+  panel.innerHTML = `
+    <div class="section-head">
+      <div><h2>My attendance</h2><p>${b.name} · tracked daily, monthly and yearly.</p></div>
+    </div>
+    <div class="branch-card" style="max-width:640px;">
+      <div class="bc-head">${crestSVG(b.code)}<div><h3>${currentUser.name}</h3><p class="full">${currentUser.extra||''}</p></div></div>
+      <div class="rings-row">
+        <div class="ring-item">${ringSVG(s.today, b.hex, 'Today')}</div>
+        <div class="ring-item">${ringSVG(s.month, b.hex, 'This month')}</div>
+        <div class="ring-item">${ringSVG(s.year, b.hex, 'This year')}</div>
+      </div>
+      <div class="mini-charts">
+        <div class="mini-chart-box"><div class="mc-title">Last 7 days</div><div class="mc-canvas-wrap"><canvas id="my-daily"></canvas></div></div>
+        <div class="mini-chart-box"><div class="mc-title">Monthly trend (12 mo)</div><div class="mc-canvas-wrap"><canvas id="my-monthly"></canvas></div></div>
+      </div>
+    </div>
+  `;
+  animateRings(panel);
+  destroyChart('my-daily');
+  chartInstances['my-daily'] = new Chart(document.getElementById('my-daily'), {
+    type:'bar', data:{labels:s.daily.map(d=>d.label), datasets:[{data:s.daily.map(d=>d.pct), backgroundColor:b.hex, borderRadius:4, maxBarThickness:20}]}, options:miniChartOpts()
+  });
+  destroyChart('my-monthly');
+  chartInstances['my-monthly'] = new Chart(document.getElementById('my-monthly'), {
+    type:'line', data:{labels:s.monthly.map(d=>d.label), datasets:[{data:s.monthly.map(d=>d.pct), borderColor:b.hex, backgroundColor:b.hex+'22', fill:true, tension:.35, pointRadius:0, borderWidth:2}]}, options:miniChartOpts()
+  });
+}
+
+/* ---------- APPLY FOR LEAVE (student) ---------- */
+function renderApplyLeave(){
+  const panel = document.getElementById('panel-applyleave');
+  panel.innerHTML = `
+    <div class="section-head"><div><h2>Apply for leave</h2><p>File a request — your faculty will review it from their ledger.</p></div></div>
+    <div class="two-col">
+      <div class="card">
+        <form id="form-leave" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="field-row">
+            <div class="field"><label for="leave-from">From</label><input type="date" id="leave-from" required></div>
+            <div class="field"><label for="leave-to">To</label><input type="date" id="leave-to" required></div>
+          </div>
+          <div class="field"><label for="leave-reason">Reason</label><textarea id="leave-reason" rows="3" required placeholder="e.g. Family function, medical appointment..."></textarea></div>
+          <p class="form-error" id="leave-error"></p>
+          <button type="submit" class="btn btn-brass" style="align-self:flex-start;">Submit request →</button>
+        </form>
+      </div>
+      <div class="card"><h3 style="margin-top:0; font-size:15px;">My requests</h3><div id="leave-table-wrap"></div></div>
+    </div>
+  `;
+  drawLeaveTable(false);
+  document.getElementById('form-leave').addEventListener('submit', async e=>{
+    e.preventDefault();
+    const from = document.getElementById('leave-from').value;
+    const to = document.getElementById('leave-to').value;
+    const reason = document.getElementById('leave-reason').value.trim();
+    const err = document.getElementById('leave-error');
+    if(!from || !to || !reason){ err.textContent = 'Fill in the date range and a reason before submitting.'; return; }
+    if(to < from){ err.textContent = 'The end date needs to be on or after the start date.'; return; }
+    err.textContent = '';
+    const btn = e.target.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    try{
+      await apiPost('/leaves', {from, to, reason});
+      e.target.reset();
+      showToast('Leave request submitted.');
+      drawLeaveTable(false);
+    }catch(ex){
+      err.textContent = ex.message;
+    }finally{
+      btn.disabled = false;
+    }
+  });
+}
+
+/* =========================================================
+   BOOT — resume session if present
+   ========================================================= */
+(async function boot(){
+  const token = getToken();
+  if(token){
+    try{
+      const data = await apiGet('/me');
+      enterDashboard(data.user);
+      return;
+    }catch(e){
+      clearToken();
+    }
+  }
+  setScreen('screen-gate');
+})();
+</script>
+</body>
+</html>
